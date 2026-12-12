@@ -73,6 +73,17 @@ svg#dots{position:absolute;inset:0}
 #dtm{flex:none;height:28px;border-radius:14px;padding:0 11px;border:1px solid rgba(255,255,255,.14);background:none;color:#cfcbbd;font-family:var(--mono);font-size:10px;letter-spacing:.12em;cursor:pointer}
 #dtm:hover{border-color:rgba(242,193,78,.6)}
 #go{flex:none;height:28px;width:28px;border-radius:14px;border:0;background:#f2c14e;color:#17130a;cursor:pointer;display:flex;align-items:center;justify-content:center}
+#sug{position:absolute;left:50%;top:68px;margin-left:-240px;width:480px;box-sizing:border-box;border-radius:14px;padding:6px;z-index:30;display:none;background:rgba(14,16,20,.94)}
+#sug.on{display:block}
+#sug .sr{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 11px;border-radius:9px;cursor:pointer;font-family:var(--tx)}
+#sug .sr:hover,#sug .sr.hi{background:rgba(255,255,255,.07)}
+#sug .sn{min-width:0;display:flex;align-items:baseline;gap:9px;font-size:13.5px;color:#f6f1e2;font-weight:300}
+#sug .sn b{font-weight:400;white-space:nowrap}
+#sug .sn span{font-size:11.5px;color:#a9a79e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sug .sp{display:flex;align-items:center;gap:8px;flex:none;font-size:12px}
+#sug .sm{color:#a9a79e}
+#sug .sg{width:20px;height:20px;border-radius:5px;border:1.5px solid;display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:600}
+#sug .sv{min-width:62px;text-align:right}
 #qerr{position:absolute;left:50%;top:68px;margin-left:-240px;width:480px;font-size:12px;font-weight:300;color:#ff8a3d;text-align:center;opacity:0;transition:opacity .3s}
 #qerr.on{opacity:1}
 #pills{position:absolute;left:50%;top:84px;transform:translateX(-50%);display:flex;gap:4px;padding:4px;border-radius:22px}
@@ -193,10 +204,11 @@ svg#dots{position:absolute;inset:0}
   <div id="brand">MERIDIAN</div>
   <form id="search" class="glass" autocomplete="off">
     <svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="#8d8f94" stroke-width="1.4" stroke-linecap="round"><circle cx="6.5" cy="6.5" r="4.6"/><path d="M10 10l3.4 3.4"/></svg>
-    <input id="q" type="text" placeholder="Latitude, longitude   6.1048, -58.0542" aria-label="Search by coordinates" spellcheck="false">
+    <input id="q" type="text" placeholder="Place or coordinates   Bartica, or 6.1048, -58.0542" aria-label="Search by place or coordinates" spellcheck="false">
     <button id="dtm" type="button" title="Datum of the coordinates you type">WGS84</button>
     <button id="go" type="submit" aria-label="Go to coordinates"><svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="#17130a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.5h8M7 3l3.5 3.5L7 10"/></svg></button>
   </form>
+  <div id="sug" class="glass"></div>
   <div id="qerr"></div>
   <div id="pills" class="glass" role="tablist"></div>
   <button id="mine" class="glass" type="button">My sites <i id="mcount"></i></button>
@@ -660,11 +672,64 @@ function parseCoord(t){var bad=META.wording.coord_bad;t=t.trim();if(!t)throw bad
   if(datum==='PSAD56'){var w=psad2wgs(la,lo);la=w[0];lo=w[1]}
   return [la,lo]}
 function nearLand(r,c){if(!landMask)return true;for(var dr=-30;dr<=30;dr+=2)for(var dc=-30;dc<=30;dc+=2){var rr=r+dr,cc=c+dc;if(rr>=0&&cc>=0&&rr<META.NY&&cc<META.NX&&landMask[rr*META.NX+cc])return true}return false}
-function goTo(text){var err=$('qerr');err.classList.remove('on');
-  var ll;try{ll=parseCoord(text)}catch(e){err.textContent=e;err.classList.add('on');return}
-  var r=Math.floor(+((META.N0-ll[0])/META.res).toFixed(7)),c=Math.floor(+((ll[1]-META.W0)/META.res).toFixed(7)),i=D.cell(r,c);
-  if(i<0&&!nearLand(r,c)){err.textContent=META.wording.coord_outside;err.classList.add('on');return}
-  select([r,c]);flyTo(r,c,i<0?6:13);}
+/* ---------- search: places, forgiving coordinates, grade preview ---------- */
+var TOWNS=[['Georgetown',6.8013,-58.1551],['Linden',6.0000,-58.3000],['New Amsterdam',6.2500,-57.5167],['Bartica',6.4000,-58.6167],['Anna Regina',7.2631,-58.5128],['Mahdia',5.2767,-59.1500],['Kwakwani',5.2833,-58.0167],['Port Kaituma',7.7167,-59.8667],['Mabaruma',8.2000,-59.7833],['Lethem',3.3803,-59.7968],['Annai',3.9500,-59.1167],['Kaieteur Falls',5.1747,-59.4814],['Mount Roraima',5.1433,-60.7619]];
+var PLACES=null;
+function placeIndex(){if(PLACES)return PLACES;var seen={},P=[];
+  TOWNS.forEach(function(t,k){P.push({n:t[0],kind:k<12?'town':'landmark',la:t[1],lo:t[2],town:1});seen[t[0].toLowerCase()]=1});
+  var V=META.names.village,best={},vk=D.c.d_vil_km,vn=D.c.vil_nm;
+  for(var i=0;i<D.n;i++){var k=vn[i];if(!k)continue;var d=vk[i];if(best[k]===undefined||d<vk[best[k]])best[k]=i}
+  Object.keys(best).forEach(function(k){var nm=V[k];if(!nm||seen[nm.toLowerCase()])return;var i=best[k];P.push({n:nm,kind:'village',la:D.lat(i),lo:D.lon(i)})});
+  return PLACES=P}
+function normText(t){
+  var u=t.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)||t.match(/[?&](?:q|ll|query)=(-?\d+\.\d+)(?:,|%2C)(-?\d+\.\d+)/)||t.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
+  if(u&&/https?:|google|goo\.gl|maps/i.test(t))return u[1]+', '+u[2];
+  t=t.replace(/([NSEW])\s*[:=]?\s*(-?)\s*(\d{1,3})\s*[°º]\s*(\d{1,2}(?:\.\d+)?)\s*['′]?/gi,function(_,h,sg,d,m){return d+'°'+m+"' "+h.toUpperCase()+' '});
+  return t.replace(/[−–]/g,'-').replace(/\s*\n\s*/g,' \n ')}
+function coordLL(text){var t=normText(text.trim()),lines=t.split(/\n/).map(function(s){return s.trim()}).filter(Boolean),note='';
+  if(lines.length>1){var ok=[];lines.forEach(function(l){try{ok.push(parseCoord(l))}catch(e){}});if(ok.length>1){note='Found '+ok.length+' points. Showing the first. Use My sites, then Import, for the rest.';return {ll:ok[0],note:note}}if(ok.length===1)return {ll:ok[0],note:''};t=lines.join(' ')}
+  var typed=/[NSEW]/i.test(t.replace(/https?:\S+/g,''));
+  try{var ll0=parseCoord(t);
+    if(!typed){var A=ll0[0],B=ll0[1];
+      if(B>=56&&B<=62&&A>=1&&A<=9)throw 'Guyana is west of 0\u00b0, so the longitude needs a minus sign. Did you mean '+A+', -'+B+'?';
+      if(Math.abs(A)>=55&&Math.abs(A)<=62&&B>=1&&B<=9)throw 'That looks like longitude first. Type latitude first, for example 6.2024, -60.122.';}
+    return {ll:ll0,note:''}}catch(e){if(typeof e==='string'&&/minus sign|longitude first/.test(e))throw e;
+    var nums=t.match(/-?\d+(?:\.\d+)?/g)||[];
+    if(nums.length===2&&!/[NSEW]/i.test(t)){var a=+nums[0],b=+nums[1];
+      if(a>=50&&a<=65&&b>=1&&b<=9)throw 'That looks like longitude first. Type latitude first, for example 6.2024, -60.122.';
+      if(b>0&&b>=56&&b<=62&&a>=1&&a<=9)throw 'Guyana is west of 0°, so the longitude needs a minus sign. Did you mean '+a+', -'+b+'?';}
+    if(nums.length>2&&nums.length%2===0)throw 'That looks like more than one point. Paste one at a time, or use Import under My sites.';
+    throw e}}
+function jump(ll,k,name){var r=Math.floor(+((META.N0-ll[0])/META.res).toFixed(7)),c=Math.floor(+((ll[1]-META.W0)/META.res).toFixed(7)),i=D.cell(r,c);
+  if(i<0&&!nearLand(r,c)){var err=$('qerr');err.textContent=name?name+' is in Guyana but outside the scored area. MERIDIAN scores the north, from about 4.6\u00b0 to 8\u00b0 N.':META.wording.coord_outside;err.classList.add('on');return}
+  select([r,c]);flyTo(r,c,i<0?6:(k||13))}
+var SUG=[],SI=-1;
+function previewHtml(ll){var r=Math.floor(+((META.N0-ll[0])/META.res).toFixed(7)),c=Math.floor(+((ll[1]-META.W0)/META.res).toFixed(7)),i=D.cell(r,c);
+  if(i<0)return '<span class="sm">Outside the scored area</span>';
+  var m=bestOf(i),inf=info(i,m),g=inf.g,col=g?MC.VERDICT[g]:'#9fc4e6',v=inf.ns[0],vc={'Go':'#8fdca4','Check first':'#f2a24e','Skip':'#ff6a5a'}[v];
+  return '<span class="sm">'+OVN[m]+'</span>'+(g?'<span class="sg" style="border-color:'+col+';color:'+col+'">'+g+'</span>':'<span class="sg" style="border-color:#9fc4e6;color:#9fc4e6">◇</span>')+'<span class="sv" style="color:'+vc+'">'+v+'</span>'}
+function suggest(){var q=$('q').value.trim(),box=$('sug'),h='';SUG=[];SI=-1;
+  if(!D||!q){box.classList.remove('on');return}
+  if(/\d/.test(q)){var r;try{r=coordLL(q)}catch(e){r=null}
+    if(r)SUG.push({n:MC.coord(r.ll[0],r.ll[1]),kind:r.note||'Go to these coordinates',ll:r.ll,c:1})}
+  else{var s=q.toLowerCase(),P=placeIndex(),a=[],b=[];P.forEach(function(p){var n=p.n.toLowerCase(),ix=n.indexOf(s);if(ix===0)a.push(p);else if(ix>0&&s.length>=2&&(' '+n).indexOf(' '+s)>=0)b.push(p)});
+    a.sort(function(x,y){return (y.town||0)-(x.town||0)||x.n.length-y.n.length});
+    SUG=a.concat(b).slice(0,6).map(function(p){return {n:p.n,kind:p.kind,ll:[p.la,p.lo]}})}
+  if(!SUG.length){box.classList.remove('on');return}
+  SUG.forEach(function(s,k){h+='<div class="sr" data-k="'+k+'"><div class="sn"><b>'+s.n+'</b><span>'+s.kind+'</span></div><div class="sp">'+previewHtml(s.ll)+'</div></div>'});
+  box.innerHTML=h;box.classList.add('on');$('qerr').classList.remove('on')}
+function pickSug(k){var s=SUG[k];if(!s)return;$('sug').classList.remove('on');$('q').value=s.c?$('q').value:s.n;jump(s.ll,s.c?13:11,s.c?null:s.n)}
+function hiSug(){[].forEach.call($('sug').children,function(e,k){e.classList.toggle('hi',k===SI)})}
+$('q').addEventListener('input',suggest);$('q').addEventListener('focus',suggest);
+$('q').addEventListener('keydown',function(e){var n=SUG.length;if(e.key==='Escape'){e.stopPropagation();$('sug').classList.remove('on');return}
+  if(!n)return;if(e.key==='ArrowDown'){e.preventDefault();SI=(SI+1)%n;hiSug()}else if(e.key==='ArrowUp'){e.preventDefault();SI=(SI-1+n)%n;hiSug()}});
+$('sug').addEventListener('mousedown',function(e){var r=e.target.closest('.sr');if(r){e.preventDefault();pickSug(+r.getAttribute('data-k'))}});
+document.addEventListener('mousedown',function(e){if(!e.target.closest('#search,#sug'))$('sug').classList.remove('on')});
+function goTo(text){var err=$('qerr');err.classList.remove('on');text=text.trim();if(!text)return;
+  if(SI>=0&&SUG[SI]){pickSug(SI);return}
+  if(!/\d/.test(text)){suggest();if(SUG.length){pickSug(0);return}err.textContent='No place called "'+text+'" here. Try a town, a village, or coordinates like 6.2024, -60.122.';err.classList.add('on');return}
+  var r;try{r=coordLL(text)}catch(e){err.textContent=e;err.classList.add('on');return}
+  $('sug').classList.remove('on');if(r.note){err.textContent=r.note;err.classList.add('on')}jump(r.ll)}
 
 /* ---------- pointer ---------- */
 function stagePt(e){var r=st.getBoundingClientRect();return [(e.clientX-r.left)/r.width*1440,(e.clientY-r.top)/r.height*900]}
