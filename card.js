@@ -199,13 +199,10 @@ function card4raw(D,f,o){o=o||{};var OPEN=(o.open===undefined?0:o.open);var pill
 var MU='#a9a79e',SOFT='#d4d2ca',INK='#f6f1e2',LINE='rgba(255,255,255,0.09)';
 var TAGC={'Go':['Proceed',G],'Check first':['Review','#f2a24e'],'Skip':['Pass',RED]};
 function whyStats(D,f,gc){
-  var M=D.m,m=f.mineral,g=f.grade,E=M.EV[m],mn=(m==='diamonds'?'diamond':m),s='font-family:inherit;';
+  var M=D.m,m=f.mineral,g=f.grade,E=M.EV[m],mn=(m==='diamonds'?'diamond':m);
   if(!g)return '<div data-src="nograde" style="'+F+'font-weight:300; font-size:13px; line-height:1.45; color:'+SOFT+'; margin-top:8px">Only '+E.n+' known diamond sites exist, too few for an A to F grade.</div>';
-  var tr=M.tested[m],rt=tr.grades[g],base=tr.base,ratio=rt/base,mx=Math.max(rt,base)||1,
-    sent=rt===0?'No grade '+g+' square held known '+mn+' in our test.':'Grade '+g+' squares held known '+mn+' '+(ratio>=10?String(pyround(ratio)):ratio.toFixed(1))+'× as often as a typical square.';
-  return '<div data-src="test" style="margin-top:8px"><div style="'+F+'font-weight:300; font-size:13px; line-height:1.45; color:'+SOFT+'">'+sent+'</div>'
-   +'<div style="position:relative; height:6px; border-radius:3px; background:rgba(255,255,255,0.08); margin-top:12px"><div style="height:6px; border-radius:3px; width:'+(rt/mx*100)+'%; background:'+gc+'"></div><div style="position:absolute; top:-3px; left:'+(base/mx*100)+'%; width:2px; height:12px; margin-left:-1px; background:'+INK+'"></div></div>'
-   +'<div style="display:flex; justify-content:space-between; '+F+'font-weight:300; font-size:11.5px; color:'+MU+'; margin-top:7px"><span>Grade '+g+': '+fmtn(rt)+' in 100</span><span>Typical square: '+fmtn(base)+'</span></div></div>';}
+  var tr=M.tested[m],rt=tr.grades[g],base=tr.base,r1=function(x){return x>=10?String(pyround(x)):(Math.round(x*10)/10).toString()};
+  return '<div data-src="test" style="margin-top:8px"><div style="'+F+'font-weight:400; font-size:14px; line-height:1.4; color:'+INK+'"><span style="color:'+gc+'">'+r1(rt)+' in 100</span> squares like this have known '+mn+'.</div><div style="'+F+'font-weight:300; font-size:13px; color:'+MU+'; margin-top:5px">A typical square: '+r1(base)+' in 100.</div></div>';}
 function bannerHtml(rows,al,open,inter){
   var items=[];
   rows.filter(function(r){return r[1]==='restricted'}).forEach(function(r){items.push({col:RED,ic:ic('block',16),title:r[0]+' is restricted',txt:r[2]+'.'});});
