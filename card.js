@@ -212,10 +212,7 @@ function whyStats(D,f,gc){
   if(m==='gold'){var mp=f.mined.pct;T.push(tile('scars','Mining scars',mp>0?mp+'%':'None',mp>0?'of land within 2 km':'within 2 km',mp>0?UP:MU));}
   else if(f.nearest){var k=f.nearest.km;T.push(tile('site','Nearest mine',fmtn(k)+' km',esc(f.nearest.name.replace(/\s*\(.*\)/,'')),k<=5?UP:MU));}
   var grid=(rock?'<div style="margin-top:10px">'+rock+'</div>':'')+'<div style="display:grid; grid-template-columns:repeat('+T.length+',1fr); gap:12px; margin-top:12px">'+T.join('')+'</div>';
-  var note;
-  if(g){var tr=M.tested[m],rt=tr.grades[g],pc=function(x){var n=Math.round(x);return x>0&&n<1?'under 1%':n+'%'};
-    note='<div data-src="test" style="'+F+'font-weight:300; font-size:12px; line-height:1.45; color:'+SOFT+'; margin-top:14px">Held-back test: <span style="color:'+gc+'">'+pc(rt)+'</span> of grade '+g+' squares had known '+mn+', against '+pc(tr.base)+' overall.</div>';}
-  else note='<div data-src="nograde" style="'+F+'font-weight:300; font-size:12px; line-height:1.45; color:'+SOFT+'; margin-top:14px">Not graded. Only '+E.n+' known diamond sites exist, too few for an A to F grade.</div>';
+  var note=g?'':'<div data-src="nograde" style="'+F+'font-weight:300; font-size:12px; line-height:1.45; color:'+SOFT+'; margin-top:14px">Not graded. Only '+E.n+' known diamond sites exist, too few for an A to F grade.</div>';
   return grid+note;}
 function bannerHtml(rows,al,open,inter){
   var items=[];
