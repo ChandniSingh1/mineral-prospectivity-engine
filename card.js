@@ -199,21 +199,13 @@ function card4raw(D,f,o){o=o||{};var OPEN=(o.open===undefined?0:o.open);var pill
 var MU='#a9a79e',SOFT='#d4d2ca',INK='#f6f1e2',LINE='rgba(255,255,255,0.09)';
 var TAGC={'Go':['Proceed',G],'Check first':['Review','#f2a24e'],'Skip':['Pass',RED]};
 function whyStats(D,f,gc){
-  var M=D.m,m=f.mineral,g=f.grade,i=f.i,E=M.EV[m],mn=(m==='diamonds'?'diamond':m),code=D.c.geo[i],nm=M.ROCK[code],pq=E.share[String(code)],out=[];
-  var bw='#7d8087';
-  function bars(rows){var mx=Math.max.apply(null,rows.map(function(r){return r[1]}))||1;
-    return rows.map(function(r){var w=Math.max(r[1]/mx*100,r[1]>0?3:0);
-      return '<div style="margin-top:9px"><div style="display:flex; justify-content:space-between; gap:10px; '+F+'font-weight:300; font-size:12.5px"><span style="color:'+SOFT+'">'+r[0]+'</span><span style="color:'+INK+'; font-weight:400; white-space:nowrap">'+r[2]+'</span></div><div style="height:6px; border-radius:3px; background:rgba(255,255,255,0.08); margin-top:5px"><div style="height:6px; border-radius:3px; width:'+w+'%; background:'+r[3]+'"></div></div></div>';}).join('');}
-  function block(src,title,tag,tagCol,body,cap){return '<div data-src="'+src+'" style="margin-top:12px"><div style="display:flex; justify-content:space-between; align-items:baseline"><span style="'+F+'font-weight:400; font-size:13px; color:'+INK+'">'+title+'</span>'+(tag?'<span style="'+F+'font-weight:500; font-size:13px; color:'+tagCol+'">'+tag+'</span>':'')+'</div>'+body+(cap?'<div style="'+F+'font-weight:300; font-size:11.5px; line-height:1.4; color:'+MU+'; margin-top:9px">'+cap+'</div>':'')+'</div>';}
-  if(nm&&pq){var pp=pq[0],qq=pq[1],lift=(pp+0.05)/(qq+0.05);
-    out.push(block('rock','Rock under this square: '+nm,'',MU,bars([['Holds this share of known '+mn,pp,fmtn(pp)+'%',gc],['Covers this share of Guyana',qq,fmtn(qq)+'%',bw]]),
-      lift>=1.3?'A bigger share of known '+mn+' than of the land, which points toward '+mn+'.':lift<=0.77?'A smaller share of known '+mn+' than of the land, which points away from '+mn+'.':'About the same share of known '+mn+' as of the land.'));}
-  else{var el=D.c.el[i],inr=(E.elev_rng[0]<=el&&el<=E.elev_rng[1]);
-    out.push(block('elev','Elevation',inr?'In range':'Outside range',inr?gc:MU,'','At '+nfmt(el)+' meters. Most known '+mn+' sits between '+nfmt(E.elev_rng[0])+' and '+nfmt(E.elev_rng[1])+' meters.'));}
-  if(g){var tr=M.tested[m],rt=tr.grades[g],base=tr.base,ratio=rt/base,tag=rt===0?'None found':(ratio>=10?String(pyround(ratio)):ratio.toFixed(1))+'× a typical square';
-    out.push(block('test','Held-back test, grade '+g,tag,ratio>=0.67?gc:MU,bars([['Grade '+g+' squares',rt,fmtn(rt)+' in 100',gc],['A typical square',base,fmtn(base)+' in 100',bw]]),'Share of squares that held known '+mn+' when we hid some and checked.'));}
-  else out.push(block('nograde','Not graded','',MU,'','Only '+E.n+' known diamond sites exist, too few for an A to F grade.'));
-  return out.join('');}
+  var M=D.m,m=f.mineral,g=f.grade,E=M.EV[m],mn=(m==='diamonds'?'diamond':m),s='font-family:inherit;';
+  if(!g)return '<div data-src="nograde" style="'+F+'font-weight:300; font-size:13px; line-height:1.45; color:'+SOFT+'; margin-top:8px">Only '+E.n+' known diamond sites exist, too few for an A to F grade.</div>';
+  var tr=M.tested[m],rt=tr.grades[g],base=tr.base,ratio=rt/base,mx=Math.max(rt,base)||1,
+    sent=rt===0?'No grade '+g+' square held known '+mn+' in our test.':'Grade '+g+' squares held known '+mn+' '+(ratio>=10?String(pyround(ratio)):ratio.toFixed(1))+'× as often as a typical square.';
+  return '<div data-src="test" style="margin-top:8px"><div style="'+F+'font-weight:300; font-size:13px; line-height:1.45; color:'+SOFT+'">'+sent+'</div>'
+   +'<div style="position:relative; height:6px; border-radius:3px; background:rgba(255,255,255,0.08); margin-top:12px"><div style="height:6px; border-radius:3px; width:'+(rt/mx*100)+'%; background:'+gc+'"></div><div style="position:absolute; top:-3px; left:'+(base/mx*100)+'%; width:2px; height:12px; margin-left:-1px; background:'+INK+'"></div></div>'
+   +'<div style="display:flex; justify-content:space-between; '+F+'font-weight:300; font-size:11.5px; color:'+MU+'; margin-top:7px"><span>Grade '+g+': '+fmtn(rt)+' in 100</span><span>Typical square: '+fmtn(base)+'</span></div></div>';}
 function bannerHtml(rows,al,open,inter){
   var items=[];
   rows.filter(function(r){return r[1]==='restricted'}).forEach(function(r){items.push({col:RED,ic:ic('block',16),title:r[0]+' is restricted',txt:r[2]+'.'});});
