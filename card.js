@@ -201,8 +201,8 @@ var TAGC={'Go':['Proceed',G],'Check first':['Review','#f2a24e'],'Skip':['Pass',R
 function whyStats(D,f,gc){
   var M=D.m,m=f.mineral,g=f.grade,E=M.EV[m],mn=(m==='diamonds'?'diamond':m);
   if(!g)return '<div data-src="nograde" style="'+F+'font-weight:300; font-size:13px; line-height:1.45; color:'+SOFT+'; margin-top:8px">Only '+E.n+' known diamond sites exist, too few for an A to F grade.</div>';
-  var tr=M.tested[m],rt=tr.grades[g],base=tr.base,r1=function(x){return x>=10?String(pyround(x)):(Math.round(x*10)/10).toString()};
-  return '<div data-src="test" style="margin-top:8px"><div style="'+F+'font-weight:400; font-size:14px; line-height:1.4; color:'+INK+'"><span style="color:'+gc+'">'+r1(rt)+' in 100</span> squares like this have known '+mn+'.</div><div style="'+F+'font-weight:300; font-size:13px; color:'+MU+'; margin-top:5px">A typical square: '+r1(base)+' in 100.</div></div>';}
+  var tr=M.tested[m],rt=tr.grades[g],base=tr.base,r1=function(x){var n=Math.round(x);return x>0&&n<1?'Fewer than 1':String(n)};
+  return '<div data-src="test" style="margin-top:8px"><div style="'+F+'font-weight:400; font-size:14px; line-height:1.4; color:'+INK+'"><span style="color:'+gc+'">'+r1(rt)+' out of 100</span> squares like this have known '+mn+'.</div><div style="'+F+'font-weight:300; font-size:13px; color:'+MU+'; margin-top:5px">A typical square: '+r1(base)+' out of 100.</div></div>';}
 function bannerHtml(rows,al,open,inter){
   var items=[];
   rows.filter(function(r){return r[1]==='restricted'}).forEach(function(r){items.push({col:RED,ic:ic('block',16),title:r[0]+' is restricted',txt:r[2]+'.'});});
