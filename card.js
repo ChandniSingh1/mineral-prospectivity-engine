@@ -209,7 +209,7 @@ function whyStats(D,f,gc){
   T.push(tile('elev','Elevation',R(el)+' m','Usual '+R(e0)+'\u2013'+R(e1)+' m',inE?UP:DN));
   var rl=D.c.rl[i],r0=E.relief_rng[0],r1=E.relief_rng[1],inR=r0<=rl&&rl<=r1;
   T.push(tile('relief','Relief',R(rl)+' m','Usual '+R(r0)+'\u2013'+R(r1)+' m',inR?UP:DN));
-  if(m==='gold'){var mp=f.mined.pct;T.push(tile('scars','Mining scars',mp>0?mp+'%':'None',mp>0?'of land within 2 km':'within 2 km',mp>0?UP:MU));}
+  if(m==='gold'){var mp=f.mined.pct;T.push(tile('scars','Mining scars',mp>0?mp+'%':'None','within 2 km',mp>0?UP:MU));}
   else if(f.nearest){var k=f.nearest.km;T.push(tile('site','Nearest mine',fmtn(k)+' km',esc(f.nearest.name.replace(/\s*\(.*\)/,'')),k<=5?UP:MU));}
   var grid=(rock?'<div style="margin-top:10px">'+rock+'</div>':'')+'<div style="display:grid; grid-template-columns:repeat('+T.length+',1fr); gap:12px; margin-top:12px">'+T.join('')+'</div>';
   var note='';
@@ -238,7 +238,7 @@ function cardC(D,f,o){
   var sec='border-top:1px solid '+LINE+'; margin-top:14px; padding-top:12px';
   var bar='<div style="position:sticky; bottom:0; margin:14px -22px -16px; padding:12px 22px 16px; background:rgba(16,18,22,0.96); border-top:1px solid '+LINE+'; display:flex; gap:8px"><div data-act="add" style="flex:1.25; cursor:pointer">'+(o.saved?g42('Saved. Edit note'):primary('Save to My sites'))+'</div><div data-act="cmp" style="flex:1; cursor:pointer">'+g42(o.inCmp?'In compare':'Compare')+'</div></div>';
   return '<div style="width:'+(o.w||350)+'px; box-sizing:border-box; padding:16px 22px; border-radius:16px; '+GL.replace('0.62','0.78')+'">'
-   +'<div style="display:flex; justify-content:space-between; align-items:baseline"><span style="'+MONO+'font-size:11px; color:'+MU+'">'+coord(f.lat,f.lon)+'</span><span style="'+F+'font-size:12.5px; color:'+MU+'">500 m square</span></div>'
+   +'<div style="display:flex; justify-content:space-between; align-items:center"><span style="'+MONO+'font-size:11px; color:'+MU+'">'+coord(f.lat,f.lon)+' \u00b7 500 m</span>'+(o.interactive?'<span data-act="link" style="'+F+'font-size:12.5px; color:#f2c14e; cursor:pointer; padding:3px 0 3px 10px">Share \u2197</span>':'')+'</div>'
    +head+why+bannerHtml(rows,al,OPEN,o.interactive)+checksC(D,f,al,rows,OPEN>=0)
    +(o.ovl?'<div style="'+sec+'">'+o.ovl+'</div>':'')
    +'<div style="'+sec+'"><div style="'+eyebrow+'">'+(g?'Why grade '+g:'Why this level')+'</div>'+whyStats(D,f,gc)+'<div style="'+F+'font-size:11.5px; line-height:1.45; color:'+MU+'; margin-top:14px">Prediction, not a survey. Confirm title and boundaries with the land registry before you travel.</div></div>'
