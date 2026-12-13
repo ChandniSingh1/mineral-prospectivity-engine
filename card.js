@@ -197,12 +197,26 @@ function card4raw(D,f,o){o=o||{};var OPEN=(o.open===undefined?0:o.open);var pill
     +head+(o.compact?nextHtml(nextStep(D,f,rows,al,o.dlevel)):'')+alertsHtml(al,OPEN,o.interactive)+evh+(o.ovl||'')
     +'<div style="'+eyebrow+'; margin:12px 0 '+(o.compact?'2px':'0')+'">Checks</div><div>'+(o.compact?checksCompact(D,f):checks5(D,f,al))+'</div>'+(o.compact?'<div style="display:flex; gap:8px; margin-top:10px"><div data-act="add" style="flex:1; cursor:pointer">'+(o.saved?g42('Saved. Edit note'):primary('Save to My sites'))+'</div><div data-act="cmp" style="width:112px; cursor:pointer">'+g42(o.inCmp?'In compare':'Compare')+'</div></div>':'<div'+(o.interactive?' data-act="add" style="margin-top:10px; cursor:pointer"':' style="margin-top:10px"')+'>'+btn+'</div>')+'</div>';}
 var MU='#a9a79e',SOFT='#d4d2ca',INK='#f6f1e2',LINE='rgba(255,255,255,0.09)';
-var TAGC={'Go':['Proceed',G],'Check first':['Review','#f2a24e'],'Skip':['Pass',RED]};
+var TAGC={'Go':['Proceed','#8fdca4'],'Check first':['Review','#f2a24e'],'Skip':['Pass','#ff6a5a']};
 function whyStats(D,f,gc){
-  var M=D.m,m=f.mineral,g=f.grade,E=M.EV[m],mn=(m==='diamonds'?'diamond':m);
-  if(!g)return '<div data-src="nograde" style="'+F+'font-weight:300; font-size:13px; line-height:1.45; color:'+SOFT+'; margin-top:8px">Only '+E.n+' known diamond sites exist, too few for an A to F grade.</div>';
-  var tr=M.tested[m],rt=tr.grades[g],base=tr.base,r1=function(x){var n=Math.round(x);return x>0&&n<1?'Under 1%':n+'%'};
-  return '<div data-src="test" style="margin-top:8px"><div style="'+F+'font-weight:400; font-size:14px; line-height:1.4; color:'+INK+'">In testing, <span style="color:'+gc+'">'+r1(rt)+'</span> of grade '+g+' squares held known '+mn+'.</div><div style="'+F+'font-weight:300; font-size:13px; color:'+MU+'; margin-top:5px">Across all squares: '+r1(base)+'.</div></div>';}
+  var M=D.m,m=f.mineral,g=f.grade,i=f.i,E=M.EV[m],mn=(m==='diamonds'?'diamond':m),T=[],UP='#8fdca4',DN='#f2a24e';
+  var R=function(x){return Math.round(x).toLocaleString('en-US')};
+  function tile(src,label,val,ctx,col){return '<div'+(src?' data-src="'+src+'"':'')+' style="min-width:0; padding:2px 0"><div style="'+F+'font-weight:300; font-size:11.5px; color:'+MU+'">'+label+'</div><div style="'+F+'font-weight:400; font-size:15px; line-height:1.25; color:'+INK+'; margin-top:3px">'+val+'</div><div style="'+F+'font-weight:300; font-size:11.5px; line-height:1.35; color:'+(col||MU)+'; margin-top:2px">'+ctx+'</div></div>';}
+  var code=D.c.geo[i],nm=M.ROCK[code],pq=E.share[String(code)],rock;
+  if(nm&&pq){var p=pq[0],q=pq[1],lift=(p+0.05)/(q+0.05),v=nm.replace(/^(a|the) /,'');v=v.charAt(0).toUpperCase()+v.slice(1);
+    var rock=tile('rock','Rock',v,R(p)+'% of known '+mn+' sits on this rock, which covers '+R(q)+'% of Guyana',lift>=1.3?UP:lift<=0.77?DN:MU);}
+  var el=D.c.el[i],e0=E.elev_rng[0],e1=E.elev_rng[1],inE=e0<=el&&el<=e1;
+  T.push(tile('elev','Elevation',R(el)+' m','Usual '+R(e0)+'\u2013'+R(e1)+' m',inE?UP:DN));
+  var rl=D.c.rl[i],r0=E.relief_rng[0],r1=E.relief_rng[1],inR=r0<=rl&&rl<=r1;
+  T.push(tile('relief','Relief',R(rl)+' m','Usual '+R(r0)+'\u2013'+R(r1)+' m',inR?UP:DN));
+  if(m==='gold'){var mp=f.mined.pct;T.push(tile('scars','Mining scars',mp>0?mp+'%':'None',mp>0?'of land within 2 km':'within 2 km',mp>0?UP:MU));}
+  else if(f.nearest){var k=f.nearest.km;T.push(tile('site','Nearest mine',fmtn(k)+' km',esc(f.nearest.name.replace(/\s*\(.*\)/,'')),k<=5?UP:MU));}
+  var grid=(rock?'<div style="margin-top:10px">'+rock+'</div>':'')+'<div style="display:grid; grid-template-columns:repeat('+T.length+',1fr); gap:12px; margin-top:12px">'+T.join('')+'</div>';
+  var note;
+  if(g){var tr=M.tested[m],rt=tr.grades[g],pc=function(x){var n=Math.round(x);return x>0&&n<1?'under 1%':n+'%'};
+    note='<div data-src="test" style="'+F+'font-weight:300; font-size:12px; line-height:1.45; color:'+SOFT+'; margin-top:14px">Held-back test: <span style="color:'+gc+'">'+pc(rt)+'</span> of grade '+g+' squares had known '+mn+', against '+pc(tr.base)+' overall.</div>';}
+  else note='<div data-src="nograde" style="'+F+'font-weight:300; font-size:12px; line-height:1.45; color:'+SOFT+'; margin-top:14px">Not graded. Only '+E.n+' known diamond sites exist, too few for an A to F grade.</div>';
+  return grid+note;}
 function bannerHtml(rows,al,open,inter){
   var items=[];
   rows.filter(function(r){return r[1]==='restricted'}).forEach(function(r){items.push({col:RED,ic:ic('block',16),title:r[0]+' is restricted',txt:r[2]+'.'});});
@@ -221,16 +235,16 @@ function cardC(D,f,o){
     tile='<div style="width:56px; height:56px; flex:none; box-sizing:border-box; border-radius:13px; border:2px solid '+gc+'; background:rgba('+rgbs(gc)+',0.12); display:flex; align-items:center; justify-content:center; '+F+'font-weight:500; -webkit-text-stroke:1.2px currentColor; font-size:34px; line-height:34px; color:'+gc+'">'+g+'</div>';}
   else{var hi=o.dlevel==='high',dc=hi?'#9fc4e6':'#4a505c';gc='#aac8e2';top=(hi?'Higher':'Lower')+' likelihood. Not graded, only '+M.EV[m].n+' known sites';tip=esc('Only '+M.EV[m].n+' known diamond sites exist, too few for an A to F grade. The model separates squares into two levels only.');
     tile='<div style="width:56px; height:56px; flex:none; box-sizing:border-box; border-radius:13px; border:2px '+(hi?'solid ':'dashed ')+dc+'; display:flex; align-items:center; justify-content:center"><svg width="30" height="30" viewBox="0 0 38 38"><path d="M19 4 L33 16 L19 34 L5 16 Z M5 16 H33 M12 16 L19 4 L26 16 M12 16 L19 34 L26 16" fill="'+(hi?'rgba(159,196,230,.28)':'none')+'" stroke="'+dc+'" stroke-width="2" stroke-linejoin="round"/></svg></div>';}
-  var head='<div title="'+tip+'" style="display:flex; gap:14px; align-items:center; margin-top:14px; cursor:help">'+tile+'<div style="min-width:0"><div style="display:flex; align-items:center; gap:9px; flex-wrap:wrap"><span style="'+F+'font-weight:500; font-size:24px; letter-spacing:-0.01em; color:'+INK+'">'+ns[0]+'</span><span style="'+MONO+'font-size:10px; letter-spacing:0.16em; text-transform:uppercase; padding:3px 7px; border-radius:5px; border:1px solid rgba('+rgbs(tg[1])+',0.55); color:'+tg[1]+'">'+tg[0]+'</span></div><div style="'+F+'font-weight:300; font-size:13px; color:'+SOFT+'; margin-top:3px">'+top+'</div></div></div>';
-  var why='<div style="'+F+'font-weight:300; font-size:13px; line-height:1.45; color:'+SOFT+'; margin-top:12px">'+ns[1]+'</div>';
+  var head='<div title="'+tip+'" style="display:flex; gap:14px; align-items:center; margin-top:14px; cursor:help">'+tile+'<div style="min-width:0"><div style="display:flex; align-items:center; gap:9px; flex-wrap:wrap"><span style="'+F+'font-weight:500; font-size:24px; letter-spacing:-0.01em; color:'+tg[1]+'">'+ns[0]+'</span></div><div style="'+F+'font-weight:300; font-size:13px; color:'+SOFT+'; margin-top:3px">'+top+'</div></div></div>';
+  var hasBan=al.length>0||rows.some(function(r){return r[1]==='restricted'});var why=hasBan?'':'<div style="'+F+'font-weight:300; font-size:13px; line-height:1.45; color:'+SOFT+'; margin-top:12px">'+ns[1]+'</div>';
   var more='<details style="margin-top:12px"><summary style="'+F+'font-size:12px; color:'+MU+'; cursor:pointer">More evidence</summary>'+evList(evidence4(D,f),gc).replace(/#8d8f94/g,MU)+'</details>';
   var sec='border-top:1px solid '+LINE+'; margin-top:14px; padding-top:12px';
   var bar='<div style="position:sticky; bottom:0; margin:14px -22px -16px; padding:12px 22px 16px; background:rgba(16,18,22,0.96); border-top:1px solid '+LINE+'; display:flex; gap:8px"><div data-act="add" style="flex:1.25; cursor:pointer">'+(o.saved?g42('Saved. Edit note'):primary('Save to My sites'))+'</div><div data-act="cmp" style="flex:1; cursor:pointer">'+g42(o.inCmp?'In compare':'Compare')+'</div></div>';
   return '<div style="width:'+(o.w||350)+'px; box-sizing:border-box; padding:16px 22px; border-radius:16px; '+GL.replace('0.62','0.78')+'">'
-   +'<div style="display:flex; justify-content:space-between; align-items:baseline"><span style="'+MONO+'font-size:11px; color:'+MU+'">'+coord(f.lat,f.lon)+'</span><span style="'+F+'font-size:12.5px; color:#f2c14e">Predicted</span></div>'
+   +'<div style="display:flex; justify-content:space-between; align-items:baseline"><span style="'+MONO+'font-size:11px; color:'+MU+'">'+coord(f.lat,f.lon)+'</span><span style="'+F+'font-size:12.5px; color:'+MU+'">500 m square</span></div>'
    +head+why+bannerHtml(rows,al,OPEN,o.interactive)+checksC(D,f,al,rows,OPEN>=0)
    +(o.ovl?'<div style="'+sec+'">'+o.ovl+'</div>':'')
-   +'<div style="'+sec+'"><div style="'+eyebrow+'">'+(g?'Why grade '+g:'Why this level')+'</div>'+whyStats(D,f,gc)+more+'<div style="'+F+'font-size:11.5px; line-height:1.45; color:'+MU+'; margin-top:14px">Prediction, not a survey. Confirm title and boundaries with the land registry before you travel.</div></div>'
+   +'<div style="'+sec+'"><div style="'+eyebrow+'">'+(g?'Why grade '+g:'Why this level')+'</div>'+whyStats(D,f,gc)+'<div style="'+F+'font-size:11.5px; line-height:1.45; color:'+MU+'; margin-top:14px">Prediction, not a survey. Confirm title and boundaries with the land registry before you travel.</div></div>'
    +bar+'</div>';}
 function card4(D,f,o){if(o&&o.compact)return cardC(D,f,o);var h=card4raw(D,f,o);if(o&&o.compact){h=h.replace(/font-size:(8\.5|9|9\.5)px/g,'font-size:10px').replace(/#8d8f94/g,'#a4a6ab')}return h}
 var API={fmtd:fmtd,nextStep:nextStep,Data:Data,card4:card4,fmtn:fmtn,coord:coord,VERDICT:VERDICT,TOPLINE:TOPLINE,LABEL:LABEL,checkRows4:checkRows4,alerts5:alerts5,hav:hav};
